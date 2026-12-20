@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AcademyController;
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CampaignTrackingController;
 use App\Http\Controllers\Api\CoachController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FollowController;
@@ -30,6 +31,13 @@ use Stevebauman\Location\Facades\Location;
 
 // Read-only demo catalog is isolated from booking IDs, payments and FCM-token updates.
 Route::get('mobile-catalog', [\App\Http\Controllers\Api\MobileCatalogController::class, 'index']);
+
+// Public campaign click & self-serve registration attribution routes (no FCM token required).
+Route::prefix('campaigns')->controller(CampaignTrackingController::class)->group(function () {
+    Route::get('/offer', 'offer')->middleware('throttle:120,1');
+    Route::post('/click', 'trackClick')->middleware('throttle:60,1');
+    Route::post('/register', 'register')->middleware('throttle:15,1');
+});
 
 Route::group(['middleware' => ['api', 'fcm_token']], function () {
     Route::controller(AuthController::class)->group(function () {
