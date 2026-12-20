@@ -36,6 +36,7 @@ Route::get('mobile-catalog', [\App\Http\Controllers\Api\MobileCatalogController:
 Route::prefix('campaigns')->controller(CampaignTrackingController::class)->group(function () {
     Route::get('/offer', 'offer')->middleware('throttle:120,1');
     Route::post('/click', 'trackClick')->middleware('throttle:60,1');
+    Route::post('/lead', 'storeLead')->middleware('throttle:20,1');
     Route::post('/register', 'register')->middleware('throttle:15,1');
 });
 

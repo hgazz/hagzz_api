@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CampaignClick;
+use App\Models\CampaignLead;
 use App\Models\CampaignLink;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,96 @@ class CampaignTrackingController extends Controller
         return response()->json([
             'status' => true,
             'click_id' => $click->id,
+        ], 201);
+    }
+
+    public function storeLead(Request $request): JsonResponse
+    {
+        $isAr = strtolower((string) $request->header('Accept-Language', 'ar')) !== 'en';
+        if ($request->filled('lang')) {
+            $isAr = strtolower((string) $request->input('lang')) === 'ar';
+        }
+
+        $validator = Validator::make($request->all(), [
+            'name' => ['required', 'string', 'min:2', 'max:150'],
+            'phone' => ['required', 'string', 'min:7', 'max:30'],
+            'ref' => ['nullable', 'string', 'max:100'],
+            'ref_code' => ['nullable', 'string', 'max:100'],
+            'referral_code' => ['nullable', 'string', 'max:100'],
+            'utm_source' => ['nullable', 'string', 'max:100'],
+            'source' => ['nullable', 'string', 'max:100'],
+            'signup_source' => ['nullable', 'string', 'max:100'],
+            'utm_campaign' => ['nullable', 'string', 'max:100'],
+            'campaign' => ['nullable', 'string', 'max:100'],
+            'signup_campaign' => ['nullable', 'string', 'max:100'],
+        ], $isAr ? [
+            'name.required' => 'الاسم مطلوب.',
+            'name.min' => 'يرجى إدخال اسم صحيح (حرفين على الأقل).',
+            'phone.required' => 'رقم الهاتف مطلوب.',
+            'phone.min' => 'رقم الهاتف غير مكتمل.',
+        ] : []);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => $isAr ? 'يرجى إدخال الاسم ورقم الهاتف بشكل صحيح.' : 'Please enter a valid name and phone number.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $name = trim((string) $request->input('name'));
+        $phone = preg_replace('/[^\d+]/', '', trim((string) $request->input('phone')));
+        if (strlen(preg_replace('/\D/', '', $phone)) < 7) {
+            return response()->json([
+                'status' => false,
+                'message' => $isAr ? 'يرجى إدخال رقم هاتف صحيح.' : 'Please enter a valid phone number.',
+                'errors' => [
+                    'phone' => [$isAr ? 'يرجى إدخال رقم هاتف صحيح.' : 'Please enter a valid phone number.'],
+                ],
+            ], 422);
+        }
+
+        $refCode = $this->cleanParam(
+            $request->input('ref_code') ?? $request->input('referral_code') ?? $request->input('ref'),
+            100
+        );
+        $source = $this->cleanParam(
+            $request->input('source') ?? $request->input('signup_source') ?? $request->input('utm_source'),
+            100
+        ) ?? 'sms';
+        $campaign = $this->cleanParam(
+            $request->input('campaign') ?? $request->input('signup_campaign') ?? $request->input('utm_campaign'),
+            100
+        ) ?? '6months_free';
+
+        $link = $refCode ? CampaignLink::where('ref_code', $refCode)->first() : null;
+        $trialMonths = (int) ($link?->trial_months ?? 6);
+
+        $lead = CampaignLead::create([
+            'ref_code' => $refCode,
+            'name' => $name,
+            'phone' => $phone,
+            'source' => $link?->source ?: $source,
+            'campaign' => $link?->campaign ?: $campaign,
+            'trial_months' => $trialMonths,
+            'status' => 'new',
+            'ip_address' => $request->ip(),
+            'user_agent' => Str::limit((string) $request->userAgent(), 1000, ''),
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => $isAr
+                ? "تم تسجيل طلبك للحصول على {$trialMonths} شهور مجانية بنجاح! جاري تحويلك للموقع..."
+                : "Your request for {$trialMonths} free months has been saved! Redirecting...",
+            'data' => [
+                'lead_id' => $lead->id,
+                'ref_code' => $lead->ref_code,
+                'name' => $lead->name,
+                'phone' => $lead->phone,
+                'trial_months' => $lead->trial_months,
+                'redirect_url' => 'https://hagzz.el7lm.com/',
+            ],
         ], 201);
     }
 
