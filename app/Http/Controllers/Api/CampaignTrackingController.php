@@ -95,6 +95,8 @@ class CampaignTrackingController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'phone' => ['required', 'string', 'min:7', 'max:30'],
+            'academy_name' => ['required', 'string', 'min:2', 'max:150'],
+            'players_count' => ['required', 'integer', 'min:1', 'max:100000'],
             'ref' => ['nullable', 'string', 'max:100'],
             'ref_code' => ['nullable', 'string', 'max:100'],
             'referral_code' => ['nullable', 'string', 'max:100'],
@@ -109,6 +111,11 @@ class CampaignTrackingController extends Controller
             'name.min' => 'يرجى إدخال اسم صحيح (حرفين على الأقل).',
             'phone.required' => 'رقم الهاتف مطلوب.',
             'phone.min' => 'رقم الهاتف غير مكتمل.',
+            'academy_name.required' => 'اسم الأكاديمية أو الفريق مطلوب.',
+            'academy_name.min' => 'يرجى إدخال اسم الأكاديمية أو الفريق.',
+            'players_count.required' => 'عدد اللاعبين مطلوب.',
+            'players_count.integer' => 'يرجى إدخال رقم صحيح لعدد اللاعبين.',
+            'players_count.min' => 'عدد اللاعبين يجب أن يكون 1 على الأقل.',
         ] : []);
 
         if ($validator->fails()) {
@@ -151,6 +158,8 @@ class CampaignTrackingController extends Controller
             'ref_code' => $refCode,
             'name' => $name,
             'phone' => $phone,
+            'academy_name' => trim((string) $request->input('academy_name')),
+            'players_count' => (int) $request->input('players_count'),
             'source' => $link?->source ?: $source,
             'campaign' => $link?->campaign ?: $campaign,
             'trial_months' => $trialMonths,
@@ -169,6 +178,8 @@ class CampaignTrackingController extends Controller
                 'ref_code' => $lead->ref_code,
                 'name' => $lead->name,
                 'phone' => $lead->phone,
+                'academy_name' => $lead->academy_name,
+                'players_count' => $lead->players_count,
                 'trial_months' => $lead->trial_months,
                 'redirect_url' => 'https://hagzz.el7lm.com/',
             ],

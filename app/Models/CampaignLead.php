@@ -12,6 +12,8 @@ class CampaignLead extends Model
         'ref_code',
         'name',
         'phone',
+        'academy_name',
+        'players_count',
         'source',
         'campaign',
         'trial_months',
@@ -21,6 +23,7 @@ class CampaignLead extends Model
     ];
 
     protected $casts = [
+        'players_count' => 'integer',
         'trial_months' => 'integer',
     ];
 }
