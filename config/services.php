@@ -57,6 +57,14 @@ return [
         'otp_template_language' => env('CHATAMAN_OTP_TEMPLATE_LANGUAGE', 'ar'),
     ],
 
+    // Egypt. The API password is a secret and only ever lives on the server.
+    'geidea' => [
+        'public_key' => env('GEIDEA_PUBLIC_KEY'),
+        'api_password' => env('GEIDEA_API_PASSWORD'),
+        'base_url' => env('GEIDEA_BASE_URL', 'https://api.merchant.geidea.net'),
+        'checkout_url' => env('GEIDEA_CHECKOUT_URL', 'https://www.merchant.geidea.net/hpp/checkout/'),
+    ],
+
     'firebase' => [
         'project_id' => env('FIREBASE_PROJECT_ID'),
     ],
