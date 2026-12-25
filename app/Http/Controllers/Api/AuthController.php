@@ -7,6 +7,7 @@ use App\Http\Requests\VerifyCode;
 use App\Http\Resources\UserSportResource;
 use App\Http\Traits\apiResponse;
 use App\Http\Traits\FileUploader;
+use App\Models\Area;
 use App\Models\User;
 use App\Models\UserIdentity;
 use App\Services\Auth\SocialKeysUnavailable;
@@ -164,15 +165,17 @@ class AuthController extends Controller
 
         // If test phone, auto-ensure user exists
         if ($isTest) {
+            $area = Area::with('city')->whereHas('city', fn ($city) => $city->where('country_id', 1))->first();
             User::firstOrCreate(
                 ['phone' => $request->phone],
                 [
-                    'name' => 'Google Play Reviewer',
+                    'name' => 'Store Reviewer',
                     'gender' => 'male',
-                    'birthdate' => '1995-01-01',
-                    'country_id' => 1,
-                    'city_id' => 1,
-                    'area_id' => 1,
+                    'birth_date' => '1995-01-01',
+                    // The ids differ between servers, so take a place that exists.
+                    'country_id' => $area?->city?->country_id,
+                    'city_id' => $area?->city_id,
+                    'area_id' => $area?->id,
                     'country_code' => '+20',
                     'otp' => '12345',
                     'is_verify' => true,
