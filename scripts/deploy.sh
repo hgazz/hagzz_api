@@ -38,7 +38,7 @@ in_source merge --ff-only FETCH_HEAD
 say "Code: $(in_source log -1 --format='%h %s')"
 
 # The new version reads the SkipCash keys from the settings, not from its code.
-keys=$(curl -fsSL https://raw.githubusercontent.com/hgazz/hagzz_api/21207bb/scripts/keys.sh)
+keys=$(curl -fsSL https://raw.githubusercontent.com/hgazz/hagzz_api/5a7b6bb/scripts/keys.sh)
 bash -c "$keys" keys.sh keep-skipcash "$INFRA"
 
 container=$(dk compose ps -q api)
