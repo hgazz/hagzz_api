@@ -6,7 +6,10 @@ set -Eeuo pipefail
 
 INFRA="${1:-/home/hagzz/hagzz/infra}"
 BRANCH=master
-MIGRATION=database/migrations/2026_12_25_000000_create_user_identities_table.php
+MIGRATIONS=(
+  database/migrations/2026_12_25_000000_create_user_identities_table.php
+  database/migrations/2026_12_25_000001_create_training_payments_table.php
+)
 
 say() { echo "==> $*"; }
 
@@ -59,7 +62,10 @@ for _ in $(seq 1 20); do
   sleep 2
 done
 artisan --version
-artisan migrate --force --path="$MIGRATION"
+for migration in "${MIGRATIONS[@]}"; do
+  [ -f "$source_dir/$migration" ] || continue
+  artisan migrate --force --path="$migration"
+done
 artisan route:cache
 say "Deployed"
 }

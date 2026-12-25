@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\JoinController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SportController;
 use App\Http\Controllers\Api\TrainingController;
+use App\Http\Controllers\Api\TrainingPaymentController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\VenueBookingController;
 use App\Http\Controllers\Api\VenueController;
@@ -41,6 +42,10 @@ Route::prefix('campaigns')->controller(CampaignTrackingController::class)->group
     Route::post('/lead', 'storeLead')->middleware('throttle:20,1');
     Route::post('/register', 'register')->middleware('throttle:15,1');
 });
+
+// Called by Geidea and by its payment page, not by the app.
+Route::post('geidea/callback', [TrainingPaymentController::class, 'callback'])->middleware('throttle:120,1');
+Route::get('geidea/return', fn () => response('يمكنك الآن العودة إلى التطبيق. You can return to the app now.')->header('Content-Type', 'text/plain; charset=utf-8'));
 
 Route::group(['middleware' => ['api', 'fcm_token']], function () {
     Route::controller(AuthController::class)->group(function () {
@@ -118,6 +123,11 @@ Route::group(['middleware' => ['setLang', 'fcm_token']], function () {
             Route::post('cancelBooking','cancelBooking');
             Route::post('payment','payment');
             Route::get('callback','callback');
+        });
+
+        Route::controller(TrainingPaymentController::class)->prefix('training-payments')->group(function () {
+            Route::post('/', 'store')->middleware('throttle:20,1');
+            Route::post('/{reference}/confirm', 'confirm')->middleware('throttle:60,1');
         });
 
         Route::controller(VenueBookingController::class)->prefix('venue-bookings')->group(function () {

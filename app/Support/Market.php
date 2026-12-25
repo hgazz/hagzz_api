@@ -5,18 +5,17 @@ namespace App\Support;
 use App\Models\Address;
 use App\Models\Country;
 use App\Models\Training;
+use App\Services\Payment\Geidea;
 
 /** What differs from one country to the next: the currency and how to pay. */
 class Market
 {
     public const ONLINE = 'online';
+    public const GEIDEA = 'geidea';
     public const AT_ACADEMY = 'at_academy';
 
     /** Used when the countries table has no currency for the country. */
     private const CURRENCIES = [1 => 'EGP', 4 => 'QAR'];
-
-    /** SkipCash charges in Qatari riyals and is sent no currency. */
-    private const ONLINE_CURRENCIES = ['QAR'];
 
     public static function currencyOf(?int $countryId): ?string
     {
@@ -42,8 +41,16 @@ class Market
         return self::currencyOf($countryId ? (int) $countryId : null);
     }
 
+    /**
+     * Qatar pays with SkipCash, which charges riyals and is sent no currency.
+     * Egypt pays with Geidea, once the server has its keys.
+     */
     public static function paymentMethod(?string $currency): string
     {
-        return in_array($currency, self::ONLINE_CURRENCIES, true) ? self::ONLINE : self::AT_ACADEMY;
+        return match (true) {
+            $currency === 'QAR' => self::ONLINE,
+            $currency === 'EGP' && Geidea::configured() => self::GEIDEA,
+            default => self::AT_ACADEMY,
+        };
     }
 }

@@ -141,6 +141,9 @@ return [
     'license_type_ar' => 'License Type (Arabic)',
 ],
     'payment' => [
+        'update_app' => 'Update the app to pay by card in Egypt.',
+        'unavailable' => 'Payment is not available right now. Nothing was charged, try again shortly.',
+        'unchecked' => 'We could not check the payment yet. Do not pay again: your booking appears in My bookings once it is confirmed.',
         'at_academy' => 'This training is paid for at the academy. Update the app to book it without paying online.',
         'required' => 'Complete the payment first.',
     ],
