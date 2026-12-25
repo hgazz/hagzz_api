@@ -21,9 +21,9 @@ class BookingService
 
     public function cancelBooking($request)
     {
-        DB::beginTransaction();
+        $join = Join::where(['training_id' => $request->id, 'user_id' => auth('api')->id()])->firstOrFail();
 
-        $join = Join::where(['training_id' => $request->id, 'user_id' => auth('api')->id()])->first();
+        DB::beginTransaction();
         $join->invoice()->update(['is_canceled' => true]);
 
         CanceledBooking::create([
@@ -33,6 +33,14 @@ class BookingService
         ]);
 
         $join->delete();
+        DB::commit();
+
+        // Already cancelled: a message that cannot be sent must not undo it.
+        rescue(fn () => $this->notifyCancelled($join));
+    }
+
+    private function notifyCancelled(Join $join): void
+    {
         $details = [
             'training_id' => $join->training_id,
             'longitude' => $join->training->address->longitude,
@@ -54,7 +62,5 @@ class BookingService
             'class_id' => null
         ];
         NotificationService::firebaseNotification($data, $join->user->fcm_token);
-
-        DB::commit();
     }
 }

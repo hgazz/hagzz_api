@@ -87,9 +87,10 @@ class JoinController extends Controller
 
             DB::commit();
 
-            // Send notifications (not rolled back)
-            $this->sendNotifications($join, $request->header('fcm-token'));
-            $this->sendNotificationsForSavedTraining($training);
+            // The booking is saved: a message that cannot be sent must not
+            // tell a player who has paid that the booking failed.
+            rescue(fn () => $this->sendNotifications($join, $request->header('fcm-token')));
+            rescue(fn () => $this->sendNotificationsForSavedTraining($training));
 
             return $this->apiResponse(200, trans('api.home.joined as training successfully'), null, $join);
         } catch (\Exception $e) {

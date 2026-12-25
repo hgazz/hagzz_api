@@ -125,6 +125,7 @@ class TrainingController extends Controller
                 $query->withCount('follows');
             },
             'address:id,address,longitude,latitude',
+            'classes' => fn ($query) => $query->orderBy('date')->orderBy('start_time'),
         ])->find($id);
 
         if(!$training)

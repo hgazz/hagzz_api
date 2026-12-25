@@ -47,6 +47,7 @@ class TrainingResource extends JsonResource
             'academy' => new PartnerResource($this->whenLoaded('academy')),
             'sport' => new SportResource($this->whenLoaded('sport')),
             'coach' => new CoachResource($this->whenLoaded('coach')),
+            'classes' => TClassResource::collection($this->whenLoaded('classes')),
         ];
     }
 }

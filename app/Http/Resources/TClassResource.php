@@ -24,8 +24,16 @@ class TClassResource extends JsonResource
             'date' => $this->date,
             'start_time' => $this->start_time,
             'end_time' => $this->end_time,
-            'out_comes' => app()->getLocale() == 'en'? $this->out_comes?->en : $this->out_comes?->ar ?? null,
-            'bring_with_me' => app()->getLocale() == 'en' ? $this->bring_with_me?->en : $this->bring_with_me?->ar ?? null,
+            'out_comes' => $this->lines($this->out_comes),
+            'bring_with_me' => $this->lines($this->bring_with_me),
         ];
+    }
+
+    /** Lines in the current language; older rows hold nulls or empty lists. */
+    private function lines(mixed $value): array
+    {
+        $lines = data_get($value, app()->getLocale()) ?? data_get($value, 'ar') ?? data_get($value, 'en');
+
+        return array_values(array_filter((array) $lines, fn ($line) => is_string($line) && trim($line) !== ''));
     }
 }
