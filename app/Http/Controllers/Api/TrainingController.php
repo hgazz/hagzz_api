@@ -29,7 +29,7 @@ class TrainingController extends Controller
                     $query->select(['id', 'commercial_name', 'logo']);
             $query->withCount('follows');
         },
-            'address:id,address,area_id,city_id',
+            'address:id,address,area_id,city_id,country_id',
             'sport:id,name,icon'])
             ->withCount(['classes', 'joins'])->get();
         $data = [
@@ -124,7 +124,7 @@ class TrainingController extends Controller
                     $query->select(['id', 'commercial_name', 'logo']);
                 $query->withCount('follows');
             },
-            'address:id,address,longitude,latitude',
+            'address:id,address,longitude,latitude,country_id',
             'classes' => fn ($query) => $query->orderBy('date')->orderBy('start_time'),
         ])->find($id);
 
@@ -162,7 +162,7 @@ class TrainingController extends Controller
             $query->select(['id', 'commercial_name', 'logo']);
             $query->withCount('follows');
         },
-            'address:id,address,area_id,city_id',
+            'address:id,address,area_id,city_id,country_id',
             'sport:id,name,icon'])
 //            ->whereHas('address.country', function ($query) {
 //                return $query->where('id', auth('api')->user()->country_id);
@@ -173,7 +173,7 @@ class TrainingController extends Controller
                 $query->select(['id', 'commercial_name', 'logo']);
                 $query->withCount('follows');
             },
-                'address:id,address,area_id,city_id',
+                'address:id,address,area_id,city_id,country_id',
                 'sport:id,name,icon'])
                 ->withCount(['classes', 'joins'])
                 ->isActive()->get();

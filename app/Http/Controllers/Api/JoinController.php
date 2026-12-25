@@ -14,6 +14,7 @@ use App\Models\Invoice;
 use App\Services\Booking\BookingService;
 use App\Services\Firebase\NotificationService;
 use App\Services\Payment\PaymentService;
+use App\Support\Market;
 use App\Services\SMSMISR\SmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -42,9 +43,8 @@ class JoinController extends Controller
     {
         $validations = Validator::make($request->all(), [
             'training_id' => 'required|exists:trainings,id',
-            'price' => 'required|numeric|min:0.01',
             'payment_status' => 'required|in:Pending,Paid',
-            'payment_order_id' => 'required'
+            'payment_order_id' => 'required_if:payment_status,Paid'
         ]);
 
         if ($validations->fails()) {
@@ -61,27 +61,35 @@ class JoinController extends Controller
             return $this->apiResponse(400, null, trans('api.home.join training is full'));
         }
 
+        $price = $training->price - $training->discount_price;
+        $atAcademy = Market::paymentMethod(Market::trainingCurrency($training)) === Market::AT_ACADEMY;
+        if (! $atAcademy && $request->payment_status !== 'Paid') {
+            return $this->apiResponse(400, trans('api.payment.required'));
+        }
+
+        // Settlements pay academies for "online" invoices, so a training paid
+        // for at the academy is an "offline" one that is still unpaid.
+        $payment = $atAcademy
+            ? ['status' => 'pending', 'payment_status' => 'Pending', 'paid_amount' => 0, 'payment_method' => 'cash', 'user_type' => 'offline']
+            : ['status' => 'paid', 'payment_status' => 'Paid', 'payment_order_id' => $request->payment_order_id, 'user_type' => 'online'];
+
         DB::beginTransaction();
         try {
-            $netAmount = $request->price - (($training->academy->percentage / 100) * $request->price);
+            $netAmount = $price - (($training->academy->percentage / 100) * $price);
 
             $invoice = Invoice::create([
                 'user_id' => auth('api')->id(),
                 'training_id' => $request->training_id,
-                'order_number' => $request->invoice_id,
-                'status' => 'paid',
-                'amount' => $request->price,
-                'payment_status' => $request->payment_status,
-                'payment_order_id' => $request->payment_order_id,
+                'order_number' => $atAcademy ? uniqid() : $request->invoice_id,
+                'amount' => $price,
                 'net_amount' => $netAmount,
-                'user_type' => 'online'
-            ]);
+            ] + $payment);
 
             $join = Join::create([
                 'user_id' => auth('api')->id(),
                 'invoice_id' => $invoice->id,
                 'training_id' => $request->training_id,
-                'price' => $request->price,
+                'price' => $price,
                 'net_amount' => $netAmount
             ]);
 
@@ -135,7 +143,14 @@ class JoinController extends Controller
 
     public function payment(Request $request)
     {
-        $training = Training::find($request->training_id);
+        $training = Training::findOrFail($request->training_id);
+        // Charging another currency's price in riyals would take many times
+        // the amount shown to the player.
+        if (Market::paymentMethod(Market::trainingCurrency($training)) !== Market::ONLINE) {
+            $message = trans('api.payment.at_academy');
+
+            return $this->apiResponse(400, $message, ['price' => $message]);
+        }
         $amount = $training->price - $training->discount_price;
         if($amount == 0)
         {

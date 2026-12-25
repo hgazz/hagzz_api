@@ -9,6 +9,7 @@ use App\Http\Traits\apiResponse;
 use App\Models\VenueSpace;
 use App\Services\Venue\VenueScheduleService;
 use Carbon\CarbonImmutable;
+use App\Support\Market;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -37,6 +38,8 @@ class VenueController extends Controller
         }
 
         $query = VenueSpace::bookable()->with(['venue.academy', 'sport'])
+            // Visitors have no country, so they see every court.
+            ->when(Market::currencyOf(auth('api')->user()?->country_id), fn ($q, $currency) => $q->whereHas('venue', fn ($venue) => $venue->where('currency', $currency)))
             ->when($request->sport_id, fn ($q, $id) => $q->where('sport_id', $id))
             ->when($request->academy_id, fn ($q, $id) => $q->whereHas('venue', fn ($venue) => $venue->where('academy_id', $id)))
             ->when($request->search, function ($q, $search) {

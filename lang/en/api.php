@@ -140,6 +140,10 @@ return [
     'license_type_en' => 'License Type (English)',
     'license_type_ar' => 'License Type (Arabic)',
 ],
+    'payment' => [
+        'at_academy' => 'This training is paid for at the academy. Update the app to book it without paying online.',
+        'required' => 'Complete the payment first.',
+    ],
     'venues' => [
         'list' => 'Courts',
         'details' => 'Court details',
