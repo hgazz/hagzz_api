@@ -20,7 +20,9 @@ class TrainingController extends Controller
     {
         $pageSize = 10;
         $page = (request()->has('page')) ? request('page') : 1;
-        $query = Training::query()->select(['id','name','price','max_players','level','gender','age_group','academy_id','address_id','sport_id']);
+        $query = Training::query()->select(['id','name','price','max_players','level','gender','age_group','academy_id','address_id','sport_id','start_time','end_time','classes_days','classes_number','discount_price'])
+            ->isActive()->latest('id');
+        $this->limitToUserCountry($query);
         $total = $query->count();
         $query = $query->skip($page * $pageSize - $pageSize)->limit($pageSize);
         $trainings = $query->with(['academy'=> function ($query) {
@@ -29,9 +31,6 @@ class TrainingController extends Controller
         },
             'address:id,address,area_id,city_id',
             'sport:id,name,icon'])
-            ->whereHas('address', function ($q) {
-                $q->where('country_id', auth('api')->user()->country_id);
-            })
             ->withCount(['classes', 'joins'])->get();
         $data = [
             'trainings' => TrainingResource::collection($trainings),
@@ -52,9 +51,8 @@ class TrainingController extends Controller
             $pageSize = 10;
             $page = (request()->has('page')) ? request('page') : 1;
             $query = Training::query()->select(['id','name','start_time','end_time','classes_days','classes_number','price','max_players','level','gender','age_group','academy_id','address_id','sport_id', 'discount_price'])
-                ->whereHas('address', function($q){
-                    $q->where('country_id', auth('api')->user()->country_id);
-                });
+                ->isActive()->latest('id');
+            $this->limitToUserCountry($query);
 
             $request->whenHas('sports_ids', function($sportsIds) use($query){
                 $query->whereIn('sport_id', $sportsIds);
@@ -62,8 +60,9 @@ class TrainingController extends Controller
 
             $request->whenHas('search', function ($search) use($query){
                 $lowercaseSearchTerm = '%' . mb_strtolower($search) . '%'; // Always lowercase
-                $query->whereRaw('LOWER(JSON_UNQUOTE(name->"$.en")) LIKE ?', [$lowercaseSearchTerm])
-                    ->orWhereRaw('LOWER(JSON_UNQUOTE(name->"$.ar")) LIKE ?', [$lowercaseSearchTerm]);
+                // Grouped, so the OR cannot cancel the other filters.
+                $query->where(fn ($group) => $group->whereRaw('LOWER(JSON_UNQUOTE(name->"$.en")) LIKE ?', [$lowercaseSearchTerm])
+                    ->orWhereRaw('LOWER(JSON_UNQUOTE(name->"$.ar")) LIKE ?', [$lowercaseSearchTerm]));
             });
 
 
@@ -88,9 +87,7 @@ class TrainingController extends Controller
             });
 
             $request->whenHas('near_me', function () use($query){
-                $query->whereHas('address', function($query){
-                    return $query->where('country_id', auth('api')->user()->country_id);
-                });
+                $this->limitToUserCountry($query);
             });
 
             $request->whenHas('areas_ids', function($areaId) use($query){
@@ -149,6 +146,15 @@ class TrainingController extends Controller
     }
 
 
+    /** Visitors have no country, so they see every training. */
+    private function limitToUserCountry($query): void
+    {
+        $countryId = auth('api')->user()?->country_id;
+        if ($countryId) {
+            $query->whereHas('address', fn ($address) => $address->where('country_id', $countryId));
+        }
+    }
+
     private function filterHome($query)
     {
         return auth('api')->check() ? $query->with(['academy'=> function ($query) {
@@ -168,7 +174,7 @@ class TrainingController extends Controller
             },
                 'address:id,address,area_id,city_id',
                 'sport:id,name,icon'])
-                ->withCount(['joins'])
+                ->withCount(['classes', 'joins'])
                 ->isActive()->get();
     }
 

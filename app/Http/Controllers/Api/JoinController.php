@@ -150,15 +150,13 @@ class JoinController extends Controller
         $page = $request->has('page') ? (int) $request->input('page') : 1;
         $today = Carbon::now()->startOfDay();
 
-        // Query for upcoming trainings
-        $upcomingQuery = Join::query()->with([
+        $joins = Join::query()->with([
             'training' => function ($query) {
-                $query->where('active', true);
-                $query->select(['id', 'name', 'price', 'classes_days','classes_number', 'start_time', 'end_time', 'max_players', 'level', 'gender', 'age_group', 'address_id', 'academy_id', 'active', 'sport_id']);
+                $query->select(['id', 'name', 'price', 'classes_days','classes_number', 'start_time', 'end_time', 'max_players', 'level', 'gender', 'age_group', 'address_id', 'academy_id', 'active', 'discount_price', 'sport_id']);
                 $query->withCount(['joins', 'classes']);
             },
             'training.academy' => function ($query) {
-                    $query->select(['id', 'commercial_name']);
+                    $query->select(['id', 'commercial_name', 'logo']);
                 $query->withCount(['follows']);
             },
             'training.address' => function ($query) {
@@ -167,26 +165,14 @@ class JoinController extends Controller
             'training.sport' => function ($query) {
                 $query->select(['id', 'name', 'icon']);
             },
-        ])->where('user_id', auth('api')->id());
+        ])->where('user_id', auth('api')->id())->whereHas('training')->latest('id');
 
-        // Query for past trainings
-        $pastQuery = Join::query()->with([
-            'training' => function ($query) {
-                $query->where('active', true);
-                $query->select(['id', 'name', 'price', 'classes_days','classes_number', 'start_time', 'end_time', 'max_players', 'level', 'gender', 'age_group', 'address_id', 'academy_id', 'active', 'discount_price', 'sport_id']);
-                $query->withCount(['joins']);
-            },
-            'training.academy' => function ($query) {
-                    $query->select(['id', 'commercial_name']);
-                $query->withCount(['follows']);
-            },
-            'training.address' => function ($query) {
-                $query->select(['id', 'address']);
-            },
-            'training.sport' => function ($query) {
-                $query->select(['id', 'name', 'icon']);
-            },
-        ])->where('user_id', auth('api')->id());
+        // A training is over once it is closed or its last class has passed.
+        $ended = fn ($training) => $training->where(fn ($q) => $q->where('active', false)
+            ->orWhere(fn ($q) => $q->whereHas('classes')
+                ->whereDoesntHave('classes', fn ($class) => $class->where('date', '>=', $today->toDateString()))));
+        $upcomingQuery = (clone $joins)->whereDoesntHave('training', $ended);
+        $pastQuery = (clone $joins)->whereHas('training', $ended);
 
         // Pagination for upcoming trainings
         $upcomingTotal = $upcomingQuery->count();

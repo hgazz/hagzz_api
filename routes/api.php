@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\SportController;
 use App\Http\Controllers\Api\TrainingController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\VenueBookingController;
+use App\Http\Controllers\Api\VenueController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -83,6 +85,13 @@ Route::group(['middleware' => ['setLang', 'fcm_token']], function () {
         Route::get('coachProfile/{id}','coachProfile');
     });
 
+    // Courts rented by the hour.
+    Route::controller(VenueController::class)->prefix('venue-spaces')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/{id}', 'show')->whereNumber('id');
+        Route::get('/{id}/slots', 'slots')->whereNumber('id');
+    });
+
 
     Route::group(['middleware' => ['auth:api']], function () {
         Route::post('/user/update_personal_data', [AuthController::class, 'updatePersonalData']);
@@ -108,6 +117,12 @@ Route::group(['middleware' => ['setLang', 'fcm_token']], function () {
             Route::post('cancelBooking','cancelBooking');
             Route::post('payment','payment');
             Route::get('callback','callback');
+        });
+
+        Route::controller(VenueBookingController::class)->prefix('venue-bookings')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store')->middleware('throttle:20,1');
+            Route::post('/{id}/cancel', 'cancel')->whereNumber('id');
         });
 
         Route::controller(FavoriteController::class)->group(function (){

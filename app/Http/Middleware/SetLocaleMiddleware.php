@@ -22,6 +22,9 @@ class SetLocaleMiddleware
             if ($userLang) {
                 App::setLocale($userLang);
             }
+        } elseif (in_array($request->header('lang'), ['ar', 'en'], true)) {
+            // Visitors have no saved language, so the app says which one it shows.
+            App::setLocale($request->header('lang'));
         }
 
         return $next($request);
