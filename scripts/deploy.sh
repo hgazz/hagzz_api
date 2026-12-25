@@ -37,6 +37,10 @@ in_source fetch origin "$BRANCH"
 in_source merge --ff-only FETCH_HEAD
 say "Code: $(in_source log -1 --format='%h %s')"
 
+# The new version reads the SkipCash keys from the settings, not from its code.
+keys=$(curl -fsSL https://raw.githubusercontent.com/hgazz/hagzz_api/21207bb/scripts/keys.sh)
+bash -c "$keys" keys.sh keep-skipcash "$INFRA"
+
 container=$(dk compose ps -q api)
 [ -n "$container" ] || { echo "The api service is not running" >&2; exit 1; }
 image=$(dk inspect -f '{{.Config.Image}}' "$container")
