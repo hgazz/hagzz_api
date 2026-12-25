@@ -48,6 +48,7 @@ Route::group(['middleware' => ['api', 'fcm_token']], function () {
         Route::post('/login','login');
         Route::post('/resendCode','resendCode');
         Route::post('/verify-otp','verifyCode');
+        Route::post('/social-login','socialLogin')->middleware(['setLang', 'throttle:60,1']);
     });
 });
 

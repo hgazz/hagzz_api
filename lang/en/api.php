@@ -8,6 +8,8 @@ return [
     'notifications' => 'Notifications',
     'coach_sports' => 'Coach Sports',
     'auth' => [
+        'social_failed' => 'We could not sign you in with this account. Try again',
+        'confirm_phone' => 'Confirm your phone number to finish signing in',
         'success_register' => 'User Registered successfully',
         'logout' => 'User Logout successfully',
         'failed_logout' => 'User Logout failed',

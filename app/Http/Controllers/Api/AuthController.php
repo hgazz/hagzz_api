@@ -8,11 +8,15 @@ use App\Http\Resources\UserSportResource;
 use App\Http\Traits\apiResponse;
 use App\Http\Traits\FileUploader;
 use App\Models\User;
+use App\Models\UserIdentity;
+use App\Services\Auth\SocialKeysUnavailable;
+use App\Services\Auth\SocialTokenVerifier;
 use App\Services\Chataman\ChatamanService;
 use App\Services\SMSMISR\SmsMisrOtpSender;
 use App\Support\InternationalPhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -322,16 +326,9 @@ class AuthController extends Controller
             ]);
 
 
-            $ip = $request->ip();
-            $location = Location::get($ip);
+            $this->linkIdentity($user, $request->link_token);
 
-
-            $token = JWTAuth::fromUser($user);
-            return $this->apiResponse(200, trans('api.auth.the verify code successfully'), null, [
-                'token'=>$token,
-                'user'=> new UserSportResource($user),
-                'country' => $user->country ? $user->country->name : $location->countryCode,
-            ]);
+            return $this->signedIn($user, $request, trans('api.auth.the verify code successfully'));
         }
 
         Log::warning('OTP verification failed', [
@@ -345,6 +342,89 @@ class AuthController extends Controller
         ]);
 
         return  $this->apiResponse(400 ,trans('api.auth.failed the otp'));
+    }
+
+    /**
+     * Sign in with Google or Apple. An account that is not linked yet gets a
+     * link token instead: the player confirms their phone once and sends it
+     * with the code, so bookings stay on the account they already have.
+     */
+    public function socialLogin(Request $request, SocialTokenVerifier $verifier)
+    {
+        $validation = Validator::make($request->all(), [
+            'provider' => 'required|in:google,apple',
+            'id_token' => 'required|string|max:8000',
+            'nonce' => 'nullable|string|max:200',
+            'fcm_token' => 'nullable|string',
+        ]);
+        if ($validation->fails()) {
+            return $this->apiResponse(400, trans('api.validation_error'), $validation->errors());
+        }
+
+        try {
+            $account = $verifier->verify($request->provider, $request->id_token, $request->nonce);
+        } catch (SocialKeysUnavailable $e) {
+            Log::error('Social sign-in keys unavailable', ['provider' => $request->provider, 'message' => $e->getMessage()]);
+
+            return $this->apiResponse(502, trans('api.auth.social_failed'));
+        } catch (\UnexpectedValueException $e) {
+            Log::warning('Social sign-in refused', ['provider' => $request->provider, 'message' => $e->getMessage()]);
+
+            return $this->apiResponse(401, trans('api.auth.social_failed'));
+        }
+
+        $user = UserIdentity::where('provider', $request->provider)
+            ->where('subject', $account['subject'])->first()?->user;
+
+        if ($user) {
+            if ($request->filled('fcm_token')) {
+                $user->update(['fcm_token' => $request->fcm_token]);
+            }
+
+            return $this->signedIn($user->load('sports'), $request, trans('api.auth.login success'));
+        }
+
+        return $this->apiResponse(200, trans('api.auth.confirm_phone'), null, [
+            'needs_phone' => true,
+            'name' => $account['name'],
+            'link_token' => Crypt::encryptString(json_encode([
+                'purpose' => 'link-identity',
+                'provider' => $request->provider,
+                'subject' => $account['subject'],
+                'email' => $account['email'],
+                'expires' => now()->addHour()->timestamp,
+            ])),
+        ]);
+    }
+
+    /** A bad or late link token never blocks the sign-in itself. */
+    private function linkIdentity(User $user, mixed $linkToken): void
+    {
+        if (! is_string($linkToken) || $linkToken === '') {
+            return;
+        }
+
+        rescue(function () use ($user, $linkToken) {
+            $link = json_decode(Crypt::decryptString($linkToken), true);
+            if (($link['purpose'] ?? null) !== 'link-identity' || $link['expires'] < now()->timestamp) {
+                return;
+            }
+            UserIdentity::firstOrCreate(
+                ['provider' => $link['provider'], 'subject' => $link['subject']],
+                ['user_id' => $user->id, 'email' => $link['email']]
+            );
+        });
+    }
+
+    private function signedIn(User $user, Request $request, string $message)
+    {
+        $country = $user->country?->name ?? (Location::get($request->ip()) ?: null)?->countryCode;
+
+        return $this->apiResponse(200, $message, null, [
+            'token' => JWTAuth::fromUser($user),
+            'user' => new UserSportResource($user),
+            'country' => $country,
+        ]);
     }
 
     private function normalizeOtp(?string $otp): string

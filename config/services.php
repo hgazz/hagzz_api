@@ -61,4 +61,20 @@ return [
         'project_id' => env('FIREBASE_PROJECT_ID'),
     ],
 
+    // Client IDs are public. A token issued for any other app is refused.
+    'social' => [
+        'google' => [
+            'keys' => 'https://www.googleapis.com/oauth2/v3/certs',
+            'issuers' => ['https://accounts.google.com', 'accounts.google.com'],
+            'client_ids' => array_filter(array_map('trim', explode(',', env('GOOGLE_CLIENT_IDS', '')))),
+            'nonce' => false,
+        ],
+        'apple' => [
+            'keys' => 'https://appleid.apple.com/auth/keys',
+            'issuers' => ['https://appleid.apple.com'],
+            'client_ids' => array_filter(array_map('trim', explode(',', env('APPLE_CLIENT_IDS', 'com.unlimited.hagzz')))),
+            'nonce' => true,
+        ],
+    ],
+
 ];
