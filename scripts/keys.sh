@@ -45,7 +45,7 @@ MODE="$mode" FIRST="$first" SECOND="$second" FILE="$file" NAMES="${names[*]}" py
 import base64, datetime, hashlib, hmac, json, os, re, shutil, sys, urllib.error, urllib.request, uuid
 mode, first, second, path = (os.environ[n].strip() for n in ('MODE', 'FIRST', 'SECOND', 'FILE'))
 names = os.environ['NAMES'].split()
-if not all(re.fullmatch(r'[A-Za-z0-9+/=_.-]{20,400}', v) for v in (first, second)):
+if not all(re.fullmatch(r'[A-Za-z0-9+/=_.-]{20,2000}', v) for v in (first, second)):
     sys.exit('Those do not look like the right keys. Nothing was changed.')
 
 def sign(text):
