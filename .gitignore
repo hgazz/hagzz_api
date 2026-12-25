@@ -18,3 +18,7 @@ yarn-error.log
 /.idea
 /.vscode
 *.lock
+.env.*
+!.env.example
+*.sql
+*firebase-adminsdk*.json

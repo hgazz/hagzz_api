@@ -136,6 +136,18 @@ class TrainingPaymentTest extends TestCase
         $this->signedIn()->postJson('/api/training-payments', ['training_id' => 2])->assertStatus(400);
     }
 
+    public function test_qatar_payment_is_refused_clearly_until_the_server_has_its_keys(): void
+    {
+        config(['services.skipcash.key_id' => null, 'services.skipcash.secret' => null]);
+        $this->signedIn()->postJson('/api/payment', ['training_id' => 2])->assertStatus(400)->assertJsonStructure(['errors' => ['price']]);
+    }
+
+    public function test_no_secret_or_database_copy_is_kept_in_the_code(): void
+    {
+        $this->assertSame([], glob(public_path('*.sql')));
+        $this->assertDoesNotMatchRegularExpression("/env\('[A-Z_]*(PASSWORD|SECRET|TOKEN|KEY|KEY_ID)', *'[^']+'/", file_get_contents(config_path('services.php')));
+    }
+
     private function geidea(array &$orders): void
     {
         config(['services.geidea.public_key' => 'public', 'services.geidea.api_password' => 'secret']);

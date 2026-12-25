@@ -86,6 +86,11 @@ class JoinController extends Controller
         {
             return $this->apiResponse(400,'amount invalid' , ['price' => "price can't be zero"]);
         }
+        if (! PaymentService::configured()) {
+            $message = trans('api.payment.unavailable');
+
+            return $this->apiResponse(400, $message, ['price' => $message]);
+        }
         return PaymentService::payment($amount);
     }
 

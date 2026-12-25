@@ -28,6 +28,11 @@ class SmsMisrOtpSender
 
     public function sendOtp($mobile, $otp)
     {
+        // The caller sends the code on WhatsApp instead.
+        if (! $this->username || ! $this->password) {
+            return ['code' => 'error', 'message' => 'SMS is not configured'];
+        }
+
         try {
             $response = $this->client->request('POST', $this->apiUrl, [
                 'form_params' => [

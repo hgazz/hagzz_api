@@ -10,7 +10,7 @@ class SmsService
     protected $environment = 1; // 2=>test environment
     protected $username = 'YourUsername';
     protected $password = 'YourPassword';
-    protected $sender = 'b611afb996655a94c8e942a823f1421de42bf8335d24ba1f84c437b2ab11ca27';
+    protected $sender;
     protected $language = 1; // English
 
     public function __construct()
@@ -22,6 +22,10 @@ class SmsService
     }
     public function sendMessage($mobile, $message)
     {
+        if (! $this->username || ! $this->password) {
+            return ['status' => 'error', 'message' => 'SMS is not configured'];
+        }
+
         $response = Http::post($this->baseUrl, [
             'environment' => $this->environment,
             'username' => $this->username,
