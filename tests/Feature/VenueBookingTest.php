@@ -54,6 +54,17 @@ class VenueBookingTest extends TestCase
         $this->getJson('/api/venue-spaces?sport_id=4')->assertOk()->assertJsonPath('data.total', 0);
     }
 
+    public function test_players_see_the_courts_of_their_own_country(): void
+    {
+        $list = fn (int $user) => $this->actingAs(User::find($user), 'api')->getJson('/api/venue-spaces')->assertOk()->json('data.total');
+        DB::table('users')->where('id', 2)->update(['country_id' => 4]);
+        $this->assertSame(2, $list(1));
+        $this->assertSame(0, $list(2));
+        DB::table('venues')->update(['currency' => 'QAR']);
+        $this->assertSame(0, $list(1));
+        $this->assertSame(2, $list(2));
+    }
+
     public function test_inactive_courts_are_hidden_and_cannot_be_booked(): void
     {
         DB::table('venues')->update(['active' => 0]);
@@ -192,6 +203,8 @@ class VenueBookingTest extends TestCase
 
     private function createSchema(): void
     {
+        Schema::create('countries', function (Blueprint $t) { $t->id(); $t->text('name'); });
+        DB::table('countries')->insert([['id' => 1, 'name' => 'Egypt'], ['id' => 4, 'name' => 'Qatar']]);
         Schema::create('users', function (Blueprint $t) { $t->id(); $t->string('name'); $t->string('phone'); $t->string('language')->nullable(); $t->integer('country_id')->nullable(); $t->string('fcm_token')->nullable(); $t->timestamps(); });
         Schema::create('academies', function (Blueprint $t) { $t->id(); $t->text('commercial_name'); $t->string('logo')->nullable(); $t->string('status'); $t->timestamps(); });
         Schema::create('follows', function (Blueprint $t) { $t->id(); $t->integer('user_id'); $t->string('followable_type'); $t->integer('followable_id'); });

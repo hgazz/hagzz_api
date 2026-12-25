@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\Concerns\ResolvesTranslations;
+use App\Support\Market;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,10 +21,14 @@ class TrainingResource extends JsonResource
 //        $locale = app()->getLocale(); // Current locale
 //        $academy = $this->academy; // Assuming 'academy' is already an object in the loaded Training model
 //        $localizedCommercialName = $academy->getTranslation('app_name', $locale) ?? $academy->getTranslation('app_name', 'en');
+        $currency = Market::trainingCurrency($this->resource);
+
         return [
             'id' => $this->id,
             'name' => $this->translated('name'),
             'price' => $this->price,
+            'currency' => $currency ?? 'EGP',
+            'payment_method' => Market::paymentMethod($currency),
             'description' => $this->translated('description'),
             'max_players' => $this->max_players,
             'level' => $this->level,

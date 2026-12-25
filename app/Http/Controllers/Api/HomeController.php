@@ -102,7 +102,7 @@ class HomeController extends Controller
 
         $trainings = Training::with([
             'academy',
-            'address:id,address',
+            'address:id,address,country_id',
             'classes',
             'sport'
         ])->whereHas('address', function ($query){
