@@ -2,7 +2,7 @@
 # Two hidden trainings to try real payments with: 5 EGP in Egypt, 1 QAR in Qatar.
 # Usage: test-trainings.sh <last digits of your phone> [off]
 # They are inactive, so no list or search shows them. They only appear under
-# "Saved" for your account, and for accounts that signed in with Apple or Google.
+# "Saved" for your account and the other accounts used by the app's testers.
 set -euo pipefail
 cd "${INFRA:-/home/hagzz/hagzz/infra}"
 if docker info >/dev/null 2>&1; then dk() { docker "$@"; }; else dk() { sudo -n docker "$@"; }; fi
@@ -11,11 +11,17 @@ dk compose exec -T -w /var/www/html -e DIGITS="${1:-}" -e MODE="${2:-on}" api ph
 require "vendor/autoload.php"; $app = require "bootstrap/app.php";
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 $digits = getenv("DIGITS");
 if (! preg_match("/^[0-9]{4,}$/", $digits)) { exit("Write at least the last 4 digits of your phone. Nothing was changed.\n"); }
 $mine = DB::table("users")->where("phone", "like", "%".$digits)->pluck("id");
 if ($mine->count() > 1) { exit("More than one account ends with these digits. Write the whole number without the country code. Nothing was changed.\n"); }
-$users = $mine->merge(DB::table("user_identities")->pluck("user_id"))->unique();
+$users = $mine->merge(DB::table("user_identities")->pluck("user_id"));
+// Courts can only be booked in the test version of the app so far.
+if (Schema::hasTable("venue_customers")) { $users = $users->merge(DB::table("venue_customers")->whereNotNull("user_id")->pluck("user_id")); }
+// The other accounts used on the same phones.
+$phones = DB::table("users")->whereIn("id", $users)->whereNotNull("fcm_token")->where("fcm_token", "<>", "")->pluck("fcm_token");
+$users = $users->merge(DB::table("users")->whereIn("fcm_token", $phones)->pluck("id"))->unique()->values();
 if ($users->isEmpty()) { exit("No account was found. Nothing was changed.\n"); }
 
 // Starts from an existing row, so every column the table has is filled.
@@ -59,5 +65,10 @@ DB::transaction(function () use ($copy, $name, $users) {
         $currency = App\Support\Market::trainingCurrency($t);
         echo "Training {$t->id}: {$t->price} $currency, ", App\Support\Market::paymentMethod($currency), "\n";
     }
-    echo "In Saved for ", $users->count(), " account(s)", ".\nReady\n";
+    $signIn = DB::table("user_identities")->pluck("provider", "user_id");
+    echo "Last used accounts (YES = the trainings are in its Saved):\n";
+    foreach (DB::table("users")->orderByRaw("id in (".$users->implode(",").") desc")->orderByDesc("updated_at")->limit(10)->get() as $u) {
+        echo $users->contains($u->id) ? " YES" : " no ", " | phone ...", substr((string) $u->phone, -4), " | ", $signIn[$u->id] ?? "code", " | country {$u->country_id} | {$u->updated_at}\n";
+    }
+    echo "Ready\n";
 });' </dev/null
