@@ -154,7 +154,7 @@ class AuthController extends Controller
     {
         if (!$phone) return false;
         $clean = preg_replace('/\D/', '', $phone);
-        return in_array($clean, ['01017799580', '201017799580', '1017799580', '01070809633', '201070809633', '1070809633']);
+        return in_array($clean, ['01070809633', '201070809633', '1070809633']);
     }
 
     public function login(Request $request)
