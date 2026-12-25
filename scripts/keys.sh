@@ -45,6 +45,10 @@ MODE="$mode" FIRST="$first" SECOND="$second" FILE="$file" NAMES="${names[*]}" py
 import base64, datetime, hashlib, hmac, json, os, re, shutil, sys, urllib.error, urllib.request, uuid
 mode, first, second, path = (os.environ[n].strip() for n in ('MODE', 'FIRST', 'SECOND', 'FILE'))
 names = os.environ['NAMES'].split()
+# The netcup console can paste a text twice, damage the second copy or turn on
+# capitals. Geidea keys have a fixed shape, so the first copy is recognised.
+if mode == 'geidea':
+    first, second = (re.sub(r'^([0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}).*$', lambda m: m[1].lower(), v) for v in (first, second))
 if not all(re.fullmatch(r'[A-Za-z0-9+/=_.-]{20,2000}', v) for v in (first, second)):
     sys.exit('Those do not look like the right keys. Nothing was changed.')
 
