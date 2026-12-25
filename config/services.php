@@ -40,11 +40,11 @@ return [
     ],
     'sms' => [
         'environment' => env('SMS_ENVIRONMENT',1),// 1 = live, 2 = test
-        'username' => env('SMS_USERNAME','a61cb53f-8b66-474b-9cb9-8044decb4d3f'),
-        'password' => env('SMS_PASSWORD','d5b03150e4ae915b8b0891439b786559518a9c4d1d75d00ac4149c82363e849f'),
-        'sender' => env('SMS_SENDER','d60e33a3f97b3927989e95bee7d7780f46589d1b86cc2f674997645fd37529d0'),
+        'username' => env('SMS_USERNAME'),
+        'password' => env('SMS_PASSWORD'),
+        'sender' => env('SMS_SENDER'),
         'base_url_otp' => env('SMS_BASE_URL_OTP','https://smsmisr.com/api/OTP/'),
-        'template_token' => env('SMS_TEMPLATE_TOKEN','e83faf6025ec41d0f40256d2812629f5fa9291d05c8322f31eea834302501da8'),
+        'template_token' => env('SMS_TEMPLATE_TOKEN'),
     ],
 
     'chataman' => [
@@ -55,6 +55,12 @@ return [
         'timeout' => env('CHATAMAN_TIMEOUT', 15),
         'otp_template_name' => env('CHATAMAN_OTP_TEMPLATE_NAME', 'otp_el7lmplatform'),
         'otp_template_language' => env('CHATAMAN_OTP_TEMPLATE_LANGUAGE', 'ar'),
+    ],
+
+    // Qatar. Both values are secrets and only ever live on the server.
+    'skipcash' => [
+        'key_id' => env('SKIPCASH_KEY_ID'),
+        'secret' => env('SKIPCASH_SECRET'),
     ],
 
     // Egypt. The API password is a secret and only ever lives on the server.
