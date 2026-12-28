@@ -47,6 +47,8 @@ Route::prefix('campaigns')->controller(CampaignTrackingController::class)->group
 Route::post('geidea/callback', [TrainingPaymentController::class, 'callback'])->middleware('throttle:120,1');
 Route::get('geidea/return', fn () => response('يمكنك الآن العودة إلى التطبيق. You can return to the app now.')->header('Content-Type', 'text/plain; charset=utf-8'));
 
+Route::post('refresh-token', [AuthController::class, 'refreshToken'])->middleware('throttle:30,1');
+
 Route::group(['middleware' => ['api', 'fcm_token']], function () {
     Route::controller(AuthController::class)->group(function () {
         Route::post('/register','register');
