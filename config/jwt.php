@@ -120,7 +120,16 @@ return [
     |
     */
 
-    'refresh_ttl' => env('JWT_REFRESH_TTL', 20160),
+    // Longer than the ttl, so the app can renew a session that has just ended.
+    'refresh_ttl' => env('JWT_REFRESH_TTL', 129600),
+
+    /*
+    | SHA-256 of the "jti" of tokens that must never be accepted again.
+    */
+    'revoked' => [
+        // Was written in the source of the mobile app until May 2026.
+        'a5aca12bdfcd680b7477d0bcda00c091ff66c3aa271c75df8ae07205f4b4acd5',
+    ],
 
     /*
     |--------------------------------------------------------------------------

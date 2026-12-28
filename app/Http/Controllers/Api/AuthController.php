@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Stevebauman\Location\Facades\Location;
+use Tymon\JWTAuth\Exceptions\JWTException;
+use Tymon\JWTAuth\Exceptions\TokenBlacklistedException;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthController extends Controller
@@ -484,6 +486,22 @@ class AuthController extends Controller
 
         return array_values(array_unique(array_filter($candidates)));
     }
+    /** Exchanges a token, also one that ended recently, for a new one. */
+    public function refreshToken()
+    {
+        try {
+            $token = JWTAuth::parseToken()->refresh();
+            if (User::whereKey(JWTAuth::setToken($token)->getPayload()->get('sub'))->exists()) {
+                return $this->apiResponse(200, 'refreshed', null, ['token' => $token]);
+            }
+        } catch (TokenBlacklistedException) {
+            return $this->apiResponse(401, 'revoked');
+        } catch (JWTException) {
+        }
+
+        return $this->apiResponse(401, 'unauthorized');
+    }
+
     public function logout()
     {
         Auth::logout();
